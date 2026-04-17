@@ -1,0 +1,152 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user of the application",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "plan": { "type": "string", "enum": ["free", "pro", "enterprise"] },
+        "trial_status": { "type": "string", "enum": ["active", "expired", "none"] },
+        "role": { "type": "string", "enum": ["admin", "marketing_manager", "client"] },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "plan", "role"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "A captured lead from the website",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "source": { "type": "string", "description": "landing page, CTA, etc." },
+        "status": { "type": "string", "enum": ["new", "contacted", "qualified", "closed"] },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "created_at"]
+    },
+    "PricingPlan": {
+      "title": "Pricing Plan",
+      "description": "Definition of a subscription tier",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "cta_text": { "type": "string" },
+        "is_popular": { "type": "boolean" },
+        "order": { "type": "integer" }
+      },
+      "required": ["name", "price", "features"]
+    },
+    "Feature": {
+      "title": "Feature",
+      "description": "A feature highlighted on the website",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "icon": { "type": "string", "description": "Lucide icon name" },
+        "image_url": { "type": "string" },
+        "order": { "type": "integer" }
+      },
+      "required": ["title", "description", "icon"]
+    },
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Social proof from a customer",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "company": { "type": "string" },
+        "quote": { "type": "string" },
+        "avatar_url": { "type": "string" }
+      },
+      "required": ["name", "quote"]
+    },
+    "Page": {
+      "title": "Page",
+      "description": "A dynamic CMS page",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "slug": { "type": "string" },
+        "content": { "type": "string", "description": "Markdown content" },
+        "seo_title": { "type": "string" },
+        "seo_description": { "type": "string" }
+      },
+      "required": ["title", "slug", "content"]
+    },
+    "Post": {
+      "title": "Blog Post",
+      "description": "A blog post or product update",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string", "description": "Markdown content" },
+        "category": { "type": "string" },
+        "image": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "status", "created_at"]
+    },
+    "Settings": {
+      "title": "Site Settings",
+      "description": "Global website configuration",
+      "type": "object",
+      "properties": {
+        "site_name": { "type": "string" },
+        "theme_color": { "type": "string" },
+        "font": { "type": "string" },
+        "logo_url": { "type": "string" },
+        "social_links": {
+          "type": "object",
+          "properties": {
+            "twitter": { "type": "string" },
+            "linkedin": { "type": "string" },
+            "github": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile data"
+    },
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Captured lead information"
+    },
+    "/pricing_plans/{planId}": {
+      "schema": "PricingPlan",
+      "description": "Available pricing plans"
+    },
+    "/features/{featureId}": {
+      "schema": "Feature",
+      "description": "Website feature highlights"
+    },
+    "/testimonials/{testimonialId}": {
+      "schema": "Testimonial",
+      "description": "Customer testimonials"
+    },
+    "/pages/{pageId}": {
+      "schema": "Page",
+      "description": "Dynamic CMS pages"
+    },
+    "/posts/{postId}": {
+      "schema": "Post",
+      "description": "Blog posts and product updates"
+    },
+    "/settings/global": {
+      "schema": "Settings",
+      "description": "Universal site settings"
+    }
+  }
+}

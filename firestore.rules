@@ -1,0 +1,150 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (auth.uid)
+    // Fields:
+    //   - uid: string (required) - Firebase Auth UID
+    //   - email: string (required) - User email
+    //   - name: string (optional)
+    //   - plan: string (required, ['free', 'pro', 'enterprise'])
+    //   - trial_status: string (required, ['active', 'expired', 'none'])
+    //   - role: string (required, ['admin', 'marketing_manager', 'client'])
+    //   - created_at: string (required, ISO 8601)
+    //
+    // Collection: leads
+    // Document ID: auto-generated
+    // Fields:
+    //   - email: string (required)
+    //   - name: string (optional)
+    //   - source: string (optional)
+    //   - status: string (required, ['new', 'contacted', 'qualified', 'closed'])
+    //   - created_at: string (required, ISO 8601)
+    //
+    // Collection: pricing_plans
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required)
+    //   - price: number (required)
+    //   - features: list (required)
+    //   - cta_text: string (optional)
+    //   - is_popular: bool (optional)
+    //   - order: int (optional)
+    //
+    // [Other collections follow similar validation patterns]
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        (request.auth.token.email == "olaedutie@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+    
+    function isMarketingManager() {
+      return isAuthenticated() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'marketing_manager' ||
+        isAdmin()
+      );
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() > 0 &&
+             isValidEmail(data.email) &&
+             data.plan in ['free', 'pro', 'enterprise'] &&
+             data.role in ['admin', 'marketing_manager', 'client'] &&
+             data.trial_status in ['active', 'expired', 'none'] &&
+             isValidDateString(data.created_at);
+    }
+
+    function isValidLead(data) {
+      return isValidEmail(data.email) &&
+             data.status in ['new', 'contacted', 'qualified', 'closed'] &&
+             isValidDateString(data.created_at) &&
+             (!('name' in data) || (data.name is string && data.name.size() < 100)) &&
+             (!('source' in data) || (data.source is string && data.source.size() < 100));
+    }
+
+    // ===============================================================
+    // Matches
+    // ===============================================================
+
+    // Users: Owner or Admin
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && 
+                      (isOwner(userId) && request.resource.data.role == 'client' || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) &&
+                      ((isOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Leads: Public Create, Admin Read/Update
+    match /leads/{leadId} {
+      allow create: if isValidLead(request.resource.data);
+      allow read, update, delete: if isMarketingManager();
+    }
+
+    // CMS/Public Content: Public Read, Admin Write
+    match /pricing_plans/{id} {
+      allow read: if true;
+      allow write: if isMarketingManager();
+    }
+    match /features/{id} {
+      allow read: if true;
+      allow write: if isMarketingManager();
+    }
+    match /testimonials/{id} {
+      allow read: if true;
+      allow write: if isMarketingManager();
+    }
+    match /pages/{id} {
+      allow read: if true;
+      allow write: if isMarketingManager();
+    }
+    match /posts/{id} {
+      allow read: if true;
+      allow write: if isMarketingManager();
+    }
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Default Deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
